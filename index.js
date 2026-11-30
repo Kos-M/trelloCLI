@@ -27,6 +27,7 @@ Available Commands:
   add-list "<board_name>" "<list_name>"                                  Add a list (at the right end)
   delete "<board_name>" "<list_name>" "<task_name>"                      Delete a task
   get "<board_name>" "<list_name>"                                       Get all tasks from a list (with labels)
+  links "<board_name>" "<list_name>"                                     Show each task's name with its short link
   append "<board_name>" "<list_name>" "<task_name>" "<extra_info>"       Append info to a task
   comment "<board_name>" "<list_name>" "<task_name>" "<comment_text>"    Add a comment to a task
   comments "<board_name>" "<list_name>" "<task_name>"                    Show a task's comments, oldest first
@@ -46,6 +47,7 @@ Examples:
   trelloCLI add-list "Roadmap" "Backlog"
   trelloCLI delete "Roadmap" "In Progress" "Fix bug #42"
   trelloCLI get "Roadmap" "In Progress"
+  trelloCLI links "Roadmap" "In Progress"
   trelloCLI append "Roadmap" "In Progress" "Fix bug #42" "New debug logs added."
   trelloCLI comment "Roadmap" "In Progress" "Fix bug #42" "This needs further testing."
   trelloCLI comments "Roadmap" "In Progress" "Fix bug #42"
@@ -277,6 +279,24 @@ async function getTasksFromList(boardName, listName) {
   });
 }
 
+// Print each open task's name with its short link
+async function getTaskLinks(boardName, listName) {
+  const board = await getBoardByName(boardName);
+  const list = await getListByName(board.id, listName);
+
+  const response = await axios.get(`${BASE_URL}/lists/${list.id}/cards`, {
+    params: { key: API_KEY, token: TOKEN, filter: "open", fields: "name,shortUrl" },
+  });
+
+  if (response.data.length === 0) {
+    console.log(`ℹ️ No tasks found in "${listName}".`);
+    return;
+  }
+
+  console.log(`🔗 Links in "${listName}":\n`);
+  response.data.forEach((task) => console.log(`${task.name} | ${task.shortUrl}`));
+}
+
 // Add a task
 async function addTask(boardName, listName, taskName) {
   const board = await getBoardByName(boardName);
@@ -452,6 +472,12 @@ async function main() {
     if (action === "get" && params.length === 1) {
       const [listName] = params;
       await getTasksFromList(boardName, listName);
+      return;
+    }
+
+    if (action === "links" && params.length === 1) {
+      const [listName] = params;
+      await getTaskLinks(boardName, listName);
       return;
     }
 

@@ -13,6 +13,7 @@ and label names are matched case-insensitively and must otherwise be exact.
 | Command | What it does |
 |---|---|
 | `get "<board>" "<list>"` | List the tasks in a list, with labels after the name as `[Bug, (green)]` and descriptions |
+| `links "<board>" "<list>"` | List each open task as `<name> \| <short URL>` |
 | `add "<board>" "<list>" "<task>"` | Create a task |
 | `add-list "<board>" "<list>"` | Create a list at the right end of the board |
 | `move "<board>" "<from list>" "<task>" "<to list>"` | Move a task |

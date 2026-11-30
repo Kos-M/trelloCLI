@@ -26,9 +26,10 @@ Available Commands:
   add "<board_name>" "<list_name>" "<task_name>"                         Add a task
   add-list "<board_name>" "<list_name>"                                  Add a list (at the right end)
   delete "<board_name>" "<list_name>" "<task_name>"                      Delete a task
-  get "<board_name>" "<list_name>"                                       Get all tasks from a list
+  get "<board_name>" "<list_name>"                                       Get all tasks from a list (with labels)
   append "<board_name>" "<list_name>" "<task_name>" "<extra_info>"       Append info to a task
   comment "<board_name>" "<list_name>" "<task_name>" "<comment_text>"    Add a comment to a task
+  comments "<board_name>" "<list_name>" "<task_name>"                    Show a task's comments, oldest first
   boards                                                                 List your open boards
   lists "<board_name>"                                                   List a board's open lists in order
   labels "<board_name>"                                                  List a board's labels (name + color)
@@ -47,6 +48,7 @@ Examples:
   trelloCLI get "Roadmap" "In Progress"
   trelloCLI append "Roadmap" "In Progress" "Fix bug #42" "New debug logs added."
   trelloCLI comment "Roadmap" "In Progress" "Fix bug #42" "This needs further testing."
+  trelloCLI comments "Roadmap" "In Progress" "Fix bug #42"
   trelloCLI labels "Roadmap"
   trelloCLI label "Roadmap" "In Progress" "Fix bug #42" "Bug"
   trelloCLI rename "Roadmap" "In Progress" "Fix bug #42" "Fix bug #42 (login)"
@@ -269,7 +271,8 @@ async function getTasksFromList(boardName, listName) {
   console.log(`📋 Tasks in "${listName}":\n`);
 
   response.data.forEach((task) => {
-    console.log(`${task.name}`);
+    const labels = (task.labels || []).map(labelTitle);
+    console.log(labels.length ? `${task.name} [${labels.join(", ")}]` : `${task.name}`);
     if (task.desc) console.log(`- ${task.desc.trim()}\n`);
   });
 }
@@ -308,6 +311,34 @@ async function addComment(boardName, listName, taskName, commentText) {
   });
 
   console.log(`💬 Comment added to "${taskName}": "${commentText}"`);
+}
+
+// Show a task's comments, oldest first
+async function listComments(boardName, listName, taskName) {
+  const { task } = await findTask(boardName, listName, taskName);
+
+  const response = await axios.get(`${BASE_URL}/cards/${task.id}/actions`, {
+    params: { key: API_KEY, token: TOKEN, filter: "commentCard", limit: 1000 },
+  });
+
+  if (response.data.length === 0) {
+    console.log(`ℹ️ No comments on "${task.name}".`);
+    return;
+  }
+
+  console.log(`💬 Comments on "${task.name}":\n`);
+
+  // Trello returns newest first
+  [...response.data]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .forEach((c) => {
+      const who = c.memberCreator
+        ? `${c.memberCreator.fullName} (@${c.memberCreator.username})`
+        : "(unknown member)";
+      const when = c.date.slice(0, 16).replace("T", " ");
+      console.log(`${when} UTC - ${who}`);
+      console.log(`${c.data.text.trim()}\n`);
+    });
 }
 
 // Move a task
@@ -428,6 +459,12 @@ async function main() {
       const [listName, taskName, ...extraInfoArr] = params;
       const extraInfo = extraInfoArr.join(" "); // Join extra info into a single string
       await appendToTask(boardName, listName, taskName, extraInfo);
+      return;
+    }
+
+    if (action === "comments" && params.length === 2) {
+      const [listName, taskName] = params;
+      await listComments(boardName, listName, taskName);
       return;
     }
 

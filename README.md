@@ -12,13 +12,14 @@ and label names are matched case-insensitively and must otherwise be exact.
 
 | Command | What it does |
 |---|---|
-| `get "<board>" "<list>"` | List the tasks in a list, with descriptions |
+| `get "<board>" "<list>"` | List the tasks in a list, with labels after the name as `[Bug, (green)]` and descriptions |
 | `add "<board>" "<list>" "<task>"` | Create a task |
 | `add-list "<board>" "<list>"` | Create a list at the right end of the board |
 | `move "<board>" "<from list>" "<task>" "<to list>"` | Move a task |
 | `delete "<board>" "<list>" "<task>"` | Delete a task (permanent) |
 | `append "<board>" "<list>" "<task>" "<text>"` | Append a line to the description |
 | `comment "<board>" "<list>" "<task>" "<text>"` | Add a comment |
+| `comments "<board>" "<list>" "<task>"` | Show every comment, oldest first: `YYYY-MM-DD HH:MM UTC - Full Name (@username)` then the text |
 | `boards` | List your open boards |
 | `lists "<board>"` | List a board's open lists, in order |
 | `labels "<board>"` | List a board's labels (unnamed ones show as `(color)`) |

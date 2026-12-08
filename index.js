@@ -39,6 +39,7 @@ Available Commands:
   rename "<board_name>" "<list_name>" "<task_name>" "<new_name>"         Rename a task
   archive "<board_name>" "<list_name>" "<task_name>"                     Archive a task (reversible)
   due "<board_name>" "<list_name>" "<task_name>" "<YYYY-MM-DD|none>"     Set or clear a task's due date
+  complete "<board_name>" "<list_name>" "<task_name>" ["undo"]           Mark a task complete (undo: not complete)
   --help, -h                                                             Show help
 
 Examples:
@@ -55,6 +56,7 @@ Examples:
   trelloCLI label "Roadmap" "In Progress" "Fix bug #42" "Bug"
   trelloCLI rename "Roadmap" "In Progress" "Fix bug #42" "Fix bug #42 (login)"
   trelloCLI due "Roadmap" "In Progress" "Fix bug #42" "2026-12-01"
+  trelloCLI complete "Roadmap" "Done" "Fix bug #42"
   `);
 }
 
@@ -236,6 +238,13 @@ async function setDue(boardName, listName, taskName, dueArg) {
   console.log(clear
     ? `✅ Due date cleared on "${taskName}"`
     : `✅ Due date of "${taskName}" set to ${dueArg}`);
+}
+
+// Mark a task complete, or not complete with "undo"
+async function setComplete(boardName, listName, taskName, undo) {
+  const { task } = await findTask(boardName, listName, taskName);
+  await updateTask(task.id, { dueComplete: !undo });
+  console.log(`✅ "${taskName}" marked ${undo ? "not complete" : "complete"}`);
 }
 
 // Append extra info to a task's description
@@ -442,6 +451,12 @@ async function main() {
     if (action === "due" && params.length === 3) {
       const [listName, taskName, dueArg] = params;
       await setDue(boardName, listName, taskName, dueArg);
+      return;
+    }
+
+    if (action === "complete" && (params.length === 2 || params[2] === "undo")) {
+      const [listName, taskName, undoArg] = params;
+      await setComplete(boardName, listName, taskName, undoArg === "undo");
       return;
     }
 

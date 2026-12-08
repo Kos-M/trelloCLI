@@ -1,16 +1,18 @@
 ---
 name: trello-cli
-description: Read and change Trello cards from the terminal with this repo's trelloCLI (list boards, lists, cards and labels; add, move, rename, archive, delete; label/unlabel; set due dates; append to a description; comment). Use when the user asks to check, create, move, label, update or comment on a Trello task/card, or to report progress to a Trello board.
+description: Read and change Trello cards from the terminal with this repo's trelloCLI (list boards, lists, cards and labels; add, move, rename, archive, delete; label/unlabel; set due dates; mark complete; append to a description; comment and read comments). Use when the user asks to check, create, move, label, update or comment on a Trello task/card, or to report progress to a Trello board.
 ---
 
 # trelloCLI
 
-Run from the repo root as `node index.js <command> ...` (or `trelloCLI ...` if it was installed with `npm link`).
+The CLI lives in the folder this repo is cloned to; `$TRELLO_CLI` holds that folder's path. Run it from any directory as `node "$TRELLO_CLI/index.js" <command> ...` (or `trelloCLI ...` if it was installed with `npm link`).
+
+**Use the CLI only. Never call the Trello API directly** (no `curl`, `fetch`, ad-hoc scripts or SDKs against `api.trello.com`), not even for reads. If the CLI has no command for what the user wants (for example creating a new label), say so and offer to add that command to the CLI. Do not work around the gap.
 
 ## Before you start
 
-- `npm install` must have been run (`node_modules/` exists).
-- `.env` must hold `TRELLO_API_KEY` and `TRELLO_TOKEN` (see `env.sample`). If they are missing the CLI exits with "Missing Trello API Key or Token". Ask the user for them; never invent or print them.
+- `npm install` must have been run in `$TRELLO_CLI` (`node_modules/` exists).
+- Credentials: the CLI reads `TRELLO_API_KEY` and `TRELLO_TOKEN` from `process.env`. They are usually already exported in the shell (from the shell profile), so a `.env` file is optional. Check whether the variable names are set (`env | grep -i trello | cut -d= -f1`) before saying they are missing. If they are not set, the CLI exits with "Missing Trello API Key or Token". Ask the user for them; never invent or print them.
 
 ## Commands
 
@@ -19,12 +21,14 @@ Every name is matched case-insensitively and must be exact otherwise (no partial
 | Goal | Command |
 |---|---|
 | List cards (with descriptions) | `get "<board>" "<list>"` |
+| List cards with their links | `links "<board>" "<list>"` |
 | Create a card | `add "<board>" "<list>" "<card>"` |
 | Create a list (right end of the board) | `add-list "<board>" "<list>"` |
 | Move a card | `move "<board>" "<from list>" "<card>" "<to list>"` |
 | Delete a card | `delete "<board>" "<list>" "<card>"` |
 | Append a line to the description | `append "<board>" "<list>" "<card>" "<text>"` |
 | Add a comment | `comment "<board>" "<list>" "<card>" "<text>"` |
+| Read a card's comments (oldest first) | `comments "<board>" "<list>" "<card>"` |
 | List your open boards | `boards` |
 | List a board's open lists (in order) | `lists "<board>"` |
 | List a board's labels (name + color) | `labels "<board>"` |
@@ -33,8 +37,11 @@ Every name is matched case-insensitively and must be exact otherwise (no partial
 | Rename a card | `rename "<board>" "<list>" "<card>" "<new name>"` |
 | Archive a card (reversible) | `archive "<board>" "<list>" "<card>"` |
 | Set or clear a due date | `due "<board>" "<list>" "<card>" "<YYYY-MM-DD\|none>"` |
+| Mark a card complete (its check mark), or undo it | `complete "<board>" "<list>" "<card>" ["undo"]` |
 
 `append` adds `📝 <text>` as a new paragraph; it never replaces the existing description.
+
+`complete` sets the card's check mark; it needs no due date and does not move the card. Add `"undo"` to clear it.
 
 ## How to use it well
 

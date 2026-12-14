@@ -36,6 +36,7 @@ Available Commands:
   labels "<board_name>"                                                  List a board's labels (name + color)
   label "<board_name>" "<list_name>" "<task_name>" "<label_name>"        Attach an existing board label
   unlabel "<board_name>" "<list_name>" "<task_name>" "<label_name>"      Remove a label from a task
+  assign "<board_name>" "<list_name>" "<task_name>" "<username>"         Assign a board member to a task
   rename "<board_name>" "<list_name>" "<task_name>" "<new_name>"         Rename a task
   archive "<board_name>" "<list_name>" "<task_name>"                     Archive a task (reversible)
   due "<board_name>" "<list_name>" "<task_name>" "<YYYY-MM-DD|none>"     Set or clear a task's due date
@@ -54,6 +55,7 @@ Examples:
   trelloCLI comments "Roadmap" "In Progress" "Fix bug #42"
   trelloCLI labels "Roadmap"
   trelloCLI label "Roadmap" "In Progress" "Fix bug #42" "Bug"
+  trelloCLI assign "Roadmap" "In Progress" "Fix bug #42" "@jane"
   trelloCLI rename "Roadmap" "In Progress" "Fix bug #42" "Fix bug #42 (login)"
   trelloCLI due "Roadmap" "In Progress" "Fix bug #42" "2026-12-01"
   trelloCLI complete "Roadmap" "Done" "Fix bug #42"
@@ -119,6 +121,20 @@ async function getLabelByName(boardId, labelName) {
     process.exit(1);
   }
   return label;
+}
+
+// Fetch a board member by username (with or without the leading @)
+async function getMemberByUsername(boardId, username) {
+  const response = await axios.get(`${BASE_URL}/boards/${boardId}/members`, {
+    params: { key: API_KEY, token: TOKEN },
+  });
+  const wanted = username.replace(/^@/, "").toLowerCase();
+  const member = response.data.find((m) => m.username.toLowerCase() === wanted);
+  if (!member) {
+    console.error(`❌ Member "${username}" not found on this board.`);
+    process.exit(1);
+  }
+  return member;
 }
 
 // Resolve board -> list -> task in one step
@@ -205,6 +221,24 @@ async function unlabelTask(boardName, listName, taskName, labelName) {
   });
 
   console.log(`✅ Label "${labelTitle(label)}" removed from "${taskName}"`);
+}
+
+// Assign a board member to a task
+async function assignTask(boardName, listName, taskName, username) {
+  const { board, task } = await findTask(boardName, listName, taskName);
+  const member = await getMemberByUsername(board.id, username);
+  const who = `${member.fullName} (@${member.username})`;
+
+  if (task.idMembers.includes(member.id)) {
+    console.log(`ℹ️ "${taskName}" is already assigned to ${who}`);
+    return;
+  }
+
+  await axios.post(`${BASE_URL}/cards/${task.id}/idMembers`, { value: member.id }, {
+    params: { key: API_KEY, token: TOKEN },
+  });
+
+  console.log(`✅ "${taskName}" assigned to ${who}`);
 }
 
 // Rename a task
@@ -433,6 +467,12 @@ async function main() {
     if (action === "unlabel" && params.length === 3) {
       const [listName, taskName, labelName] = params;
       await unlabelTask(boardName, listName, taskName, labelName);
+      return;
+    }
+
+    if (action === "assign" && params.length === 3) {
+      const [listName, taskName, username] = params;
+      await assignTask(boardName, listName, taskName, username);
       return;
     }
 

@@ -29,4 +29,5 @@ and label names are matched case-insensitively and must otherwise be exact.
 | `rename "<board>" "<list>" "<task>" "<new name>"` | Rename a task |
 | `archive "<board>" "<list>" "<task>"` | Archive a task (restorable, unlike `delete`) |
 | `due "<board>" "<list>" "<task>" "<YYYY-MM-DD\|none>"` | Set or clear the due date |
+| `assign "<board>" "<list>" "<task>" "<username>"` | Assign a board member to the task |
 | `complete "<board>" "<list>" "<task>" ["undo"]` | Mark the task complete (`undo`: not complete) |

@@ -34,6 +34,7 @@ Every name is matched case-insensitively and must be exact otherwise (no partial
 | List a board's labels (name + color) | `labels "<board>"` |
 | Attach an existing label | `label "<board>" "<list>" "<card>" "<label>"` |
 | Remove a label | `unlabel "<board>" "<list>" "<card>" "<label>"` |
+| Assign a board member (username, `@` optional) | `assign "<board>" "<list>" "<card>" "<username>"` |
 | Rename a card | `rename "<board>" "<list>" "<card>" "<new name>"` |
 | Archive a card (reversible) | `archive "<board>" "<list>" "<card>"` |
 | Set or clear a due date | `due "<board>" "<list>" "<card>" "<YYYY-MM-DD\|none>"` |

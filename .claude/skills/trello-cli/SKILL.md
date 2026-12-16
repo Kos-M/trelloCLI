@@ -1,18 +1,52 @@
 ---
 name: trello-cli
-description: Read and change Trello cards from the terminal with this repo's trelloCLI (list boards, lists, cards and labels; add, move, rename, archive, delete; label/unlabel; set due dates; mark complete; append to a description; comment and read comments). Use when the user asks to check, create, move, label, update or comment on a Trello task/card, or to report progress to a Trello board.
+description: Read and change Trello cards from the terminal with trelloCLI (list boards, lists, cards and labels; add, move, rename, archive, delete; label/unlabel; set due dates; mark complete; append to a description; comment and read comments). Use when the user asks to check, create, move, label, update or comment on a Trello task/card, or to report progress to a Trello board.
 ---
 
 # trelloCLI
 
-The CLI lives in the folder this repo is cloned to; `$TRELLO_CLI` holds that folder's path. Run it from any directory as `node "$TRELLO_CLI/index.js" <command> ...` (or `trelloCLI ...` if it was installed with `npm link`).
+The CLI is a separate tool, [Kos-M/trelloCLI](https://github.com/Kos-M/trelloCLI), cloned to the user's machine; `$TRELLO_CLI` holds the clone's path. Run it from any directory as `node "$TRELLO_CLI/index.js" <command> ...` (or `trelloCLI ...` if it was installed with `npm link`).
 
 **Use the CLI only. Never call the Trello API directly** (no `curl`, `fetch`, ad-hoc scripts or SDKs against `api.trello.com`), not even for reads. If the CLI has no command for what the user wants (for example creating a new label), say so and offer to add that command to the CLI. Do not work around the gap.
 
 ## Before you start
 
-- `npm install` must have been run in `$TRELLO_CLI` (`node_modules/` exists).
-- Credentials: the CLI reads `TRELLO_API_KEY` and `TRELLO_TOKEN` from `process.env`. They are usually already exported in the shell (from the shell profile), so a `.env` file is optional. Check whether the variable names are set (`env | grep -i trello | cut -d= -f1`) before saying they are missing. If they are not set, the CLI exits with "Missing Trello API Key or Token". Ask the user for them; never invent or print them.
+Check that the CLI is installed and that the credentials are set (this prints names only, never values):
+
+```bash
+test -d "$TRELLO_CLI/node_modules" && echo "CLI installed"
+env | grep -i '^trello' | cut -d= -f1
+```
+
+If `CLI installed` and all three names (`TRELLO_CLI`, `TRELLO_API_KEY`, `TRELLO_TOKEN`) appear, skip to Commands. Otherwise do only the missing steps of the setup.
+
+### First-time setup
+
+Needs `git` and Node.js 18 or newer.
+
+1. **Clone and install.** Ask the user where to put the clone, then:
+
+   ```bash
+   git clone https://github.com/Kos-M/trelloCLI.git "<folder>"
+   npm install --prefix "<folder>"
+   ```
+
+2. **Get credentials.** The user does this in their browser:
+   - API key: at https://trello.com/apps/admin, create a Power-Up if there is none, open it, and choose **Trello Auth** → **Generate a new API Key**.
+   - Token: open this URL with the key filled in, and approve. `expiration` can be `1hour`, `1day`, `30days` or `never`.
+     `https://trello.com/1/authorize?expiration=30days&scope=read,write&response_type=token&key=<API key>`
+
+3. **Set the variables.** The user adds these lines to their shell profile (`~/.bashrc`, `~/.zshrc`) and restarts the terminal and the agent session. The values are secrets: never ask for them in the chat, and never print them.
+
+   ```bash
+   export TRELLO_CLI="<absolute path of the clone>"
+   export TRELLO_API_KEY="<API key>"
+   export TRELLO_TOKEN="<token>"
+   ```
+
+   Do not rely on a `.env` file in the clone: the CLI reads `.env` from the directory it is run from, not from its own folder.
+
+4. **Check it works:** `node "$TRELLO_CLI/index.js" boards` lists the user's open boards.
 
 ## Commands
 
@@ -59,7 +93,7 @@ Every name is matched case-insensitively and must be exact otherwise (no partial
 - Success lines start with ✅ / 💬 / 📋 / ℹ️ and the exit code is 0.
 - Failure lines start with ❌ and the exit code is 1:
   - `Board/List/Task "X" not found` → wrong name; run `get` (or ask the user for the board name) and retry with the exact name.
-  - `Error: invalid key` / `invalid token` / `unauthorized` → credentials are wrong or the token expired (tokens from `env.sample`'s link last 1 day). Ask the user to generate a new token; do not retry.
+  - `Error: invalid key` / `invalid token` / `unauthorized` → credentials are wrong or the token expired. Ask the user to generate a new token (setup step 2) and update `TRELLO_TOKEN`; do not retry.
   - `Label "X" not found` → no such label on the board; run `labels` and use an existing name. Do not create labels.
   - `Invalid due date` → use `YYYY-MM-DD` or `none`.
   - `Invalid arguments` → wrong argument count for the command; check the table above.
